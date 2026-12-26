@@ -24,7 +24,6 @@ jobs:
           BUILD_FILE=$(find . -maxdepth 4 -name "build.gradle.kts" -o -name "build.gradle" | grep -v "/app/" | head -n 1)
           if [ -z "$BUILD_FILE" ]; then
             echo "ERROR: No Gradle project found inside ZIP!"
-            find . -maxdepth 3
             exit 1
           fi
 
@@ -32,8 +31,11 @@ jobs:
           echo "Building inside: $PROJECT_DIR"
           cd "$PROJECT_DIR"
 
-          if [ ! -f app/debug.keystore ] && [ -d app ]; then
-            keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ -d app ] && [ ! -f app/debug.keystore ]; then
+            cp debug.keystore app/debug.keystore
           fi
 
           if [ -f ./gradlew ]; then
