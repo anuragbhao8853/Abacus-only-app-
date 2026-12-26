@@ -13,19 +13,32 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Generate Debug Keystore if missing
+      - name: Build Debug APK
         run: |
-          if [ ! -f app/debug.keystore ]; then
+          BUILD_FILE=$(find . -maxdepth 3 -name "build.gradle.kts" -o -name "build.gradle" | grep -v "/app/" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: No Gradle project found in repository!"
+            ls -la
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
+          echo "Building inside: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+
+          if [ ! -f app/debug.keystore ] && [ -d app ]; then
             keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build Debug APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -f ./gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle wrapper
+            ./gradlew assembleDebug
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/build/outputs/apk/debug/*.apk"
